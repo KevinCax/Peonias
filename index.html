@@ -11,12 +11,15 @@
   canvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:manipulation;cursor:pointer}
   #again{position:fixed;right:14px;bottom:12px;background:none;border:1px solid rgba(255,255,255,.25);
     color:rgba(255,255,255,.7);font:12px 'JetBrains Mono',Menlo,monospace;padding:6px 10px;border-radius:6px;cursor:pointer}
-  #again:hover{color:#fff;border-color:rgba(255,255,255,.6)}
+  #mode{position:fixed;right:110px;bottom:12px;background:none;border:1px solid rgba(255,255,255,.25);
+    color:rgba(255,255,255,.7);font:12px 'JetBrains Mono',Menlo,monospace;padding:6px 10px;border-radius:6px;cursor:pointer}
+  #again:hover,#mode:hover{color:#fff;border-color:rgba(255,255,255,.6)}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <button id="again">↻ repetir</button>
+<button id="mode">abc</button>
 <script>
 (() => {
 const FONT = "'JetBrains Mono',Menlo,Consolas,'Courier New',monospace";
@@ -73,6 +76,7 @@ const LAYERS = [
 ];
 
 const RAMP = ".,:;-=+*ictxzoaeu%#&$8@B";
+let BIN = true; // true = solo 0 y 1, false = letras y símbolos
 const SCAN = "01<>/\\|-+*#%&$@abcdefxz";
 
 // ---------- helpers ----------
@@ -295,13 +299,14 @@ function frame(now) {
       const th = (1 - j / rows) * 0.85 + R0[id] * 0.15;
       const x = i * cw, y = j * ch;
       if (rev < th) {
-        if (rev > th - 0.07) { ctx.fillStyle = 'rgba(200,255,215,0.6)'; ctx.fillText(SCAN[(R0[id] * 997 + tick) % SCAN.length | 0], x, y); }
+        if (rev > th - 0.07) { ctx.fillStyle = 'rgba(200,255,215,0.6)'; ctx.fillText(BIN ? ((R0[id] * 997 + tick) & 1 ? '1' : '0') : SCAN[(R0[id] * 997 + tick) % SCAN.length | 0], x, y); }
         continue;
       }
       count++;
       const aL = i ? A[id - 1] : 0, aR = i < cols - 1 ? A[id + 1] : 0, aU = j ? A[id - cols] : 0, aD = j < rows - 1 ? A[id + cols] : 0;
       let c;
-      if (Math.min(aL, aR, aU, aD) < 0.15) c = dirChar(aR - aL, aD - aU);
+      if (BIN) c = (((Math.imul(id, 2654435761) >>> 3) + Math.floor(t * 1.5 + R0[id] * 3)) & 1) ? '1' : '0';
+      else if (Math.min(aL, aR, aU, aD) < 0.15) c = dirChar(aR - aL, aD - aU);
       else {
         const gx = Lm[id + 1] - Lm[id - 1], gy = Lm[id + cols] - Lm[id - cols];
         if (Math.abs(gx) + Math.abs(gy) > 0.42) c = dirChar(gx, gy);
@@ -327,7 +332,7 @@ function frame(now) {
     p.x += (p.vx + Math.sin(t * 2 + p.ph) * 3) * dt;
     p.vx *= 0.98;
     ctx.fillStyle = col(p.c, 1);
-    ctx.fillText(Math.sin(t * 6 + p.ph) > 0.3 ? p.ch : "'", p.x * cw, p.y * ch);
+    ctx.fillText(BIN ? (Math.sin(t * 6 + p.ph) > 0 ? '1' : '0') : (Math.sin(t * 6 + p.ph) > 0.3 ? p.ch : "'"), p.x * cw, p.y * ch);
   }
 
   // mensaje
@@ -366,6 +371,8 @@ cv.addEventListener('pointerdown', e => {
   for (let k = 0; k < 22; k++) spawnPetal(near);
   sparks.push({ i: near[0] | 0, j: near[1] | 0, b: (performance.now() - t0) / 1000, L: 6 });
 });
+const mb = document.getElementById('mode');
+mb.addEventListener('click', () => { BIN = !BIN; mb.textContent = BIN ? 'abc' : '01'; });
 document.getElementById('again').addEventListener('click', () => { t0 = performance.now(); lastT = 0; parts = []; });
 addEventListener('resize', resize);
 resize();
